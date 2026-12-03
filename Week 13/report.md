@@ -1,46 +1,36 @@
-# City infrastructure service requests: concentration and classification review
+# Potentially Hazardous City Infrastructure Incidents
 
 ## Executive summary
+The 2,000 service-request records cover 2025 and show a descriptive concentration in road-related reports (628, or 31.4% of all records); the LLM marked 483 of those road reports as safety hazards. LLM-labeled hazard-yes counts peaked in June (104). By population-normalized count, Eastbank (211.1 per 100,000 residents) and Old Port (207.1) had the highest district rates, though Eastbank also had the most requests in raw terms. These are screening signals, not verified incident rates: 40.8% of hazard labels are unknown, and request records are not necessarily unique or complete incidents.
 
-The available data contains 2,000 service requests dated 1 January–31 December 2025, plus district population and contextual event tables. The original intake category is dominated by Road Maintenance (632 requests; 31.6%). Request volume reached its highest monthly value in July (193) and lowest in February (135). Eastbank had both the greatest request count (388) and greatest population-normalized rate (431.1 per 100,000 residents); North Harbor had the lowest rate (267.6 per 100,000). These are concentrations in recorded requests, not verified incident prevalence.
-
-A key limitation is that the discovered database schema contains **no LLM-derived `incident_type`, `urgency`, or `safety_hazard` fields**. It is therefore not possible to compare those outputs against the original intake labels, assess classification agreement, or produce a structured safety-hazard count from these tables. The findings below describe intake classifications and recorded request patterns only.
-
-## Quantitative findings
-
-1. **Intake category:** Road Maintenance is the largest original intake category at 632/2,000 requests (31.6%); Sanitation is next at 286 (14.3%), followed by General Inquiry at 274 (13.7%). Traffic Signal is the smallest at 59 (3.0%). These figures count requests, not confirmed distinct infrastructure defects.
-2. **Timing:** July had the most requests (193), while February had the fewest (135). Monthly totals are plotted below. This is a descriptive time pattern; it does not explain why volumes changed.
-3. **Population-normalized district concentration:** Eastbank recorded 388 requests, or 431.1 per 100,000 residents, the highest district rate. North Harbor recorded 198, or 267.6 per 100,000, the lowest. Eastbank’s rate is about 1.61 times North Harbor’s (431.1 / 267.6). Population normalization changes the comparison from raw counts, but does not adjust for road network size, service access, reporting behavior, or other factors.
-4. **Original intake priority:** 1,443 requests (72.2%) were marked Routine, 422 (21.1%) High, and 135 (6.8%) Unassigned. These are intake labels, not a validated urgency or safety assessment.
+## Quantitative results
+1. **Incident type concentration:** LLM-derived `road` is the largest type, with 628/2,000 requests (31.4%). Of these, 483 were labeled hazard `yes` (76.9%). The next largest category, `sanitation`, had 285 requests. These labels are automated classifications, not field-verified hazards.
+2. **Time concentration:** The highest monthly count of LLM-labeled hazard-yes requests was June 2025 (104); January was lowest (55). Monthly request volume also varied (136 in January and 187 in June), so these counts alone do not establish a change in underlying hazard risk.
+3. **Districts and population:** Eastbank had the most requests (388) and the highest hazard-yes count per resident (190/90,000 = **211.1 per 100,000**). Old Port was close behind at **207.1 per 100,000** (174/84,000). North Harbor was lowest at 112.2 per 100,000. Raw request counts range from 187 in Cedar Hills to 388 in Eastbank, so comparing raw totals alone would not account for population differences.
+4. **Uncertainty in the labels:** Across the joined requests and classifications, 944/2,000 (47.2%) were labeled hazard `yes`, while 815/2,000 (40.8%) were `unknown`. Incident type was `unknown` for 105 records (5.3%) and urgency was `unknown` for 250 (12.5%). Unknown should not be interpreted as safe or non-urgent.
 
 ## Visualizations
+The charts below use the joined request/classification data, with district population from the districts table where noted.
 
-![Monthly service request counts in 2025](charts/monthly_requests.png)
+![Monthly LLM-labeled hazard-yes request counts](charts/hazard_yes_by_month.png)
 
-![Requests by original intake category](charts/requests_by_intake_category.png)
+![LLM-labeled hazard-yes requests per 100,000 residents by district](charts/hazard_rate_by_district.png)
 
-![District requests per 100,000 residents](charts/district_rate_per_100k.png)
+![Requests by LLM-derived incident type](charts/requests_by_llm_incident_type.png)
 
-## Intake classifications versus LLM-derived fields
+## Classification analysis: intake vs. LLM-derived fields
+I joined `requests` to `llm_classifications` on `request_id` (2,000 joined rows). The original intake categories and LLM `incident_type` are not identical vocabularies, so the comparison below uses direct semantic pairings where clear: Road Maintenance→road, Sanitation→sanitation, Drainage→drainage, Streetlight→electrical, Water Service→water, Tree Maintenance→tree, and Traffic Signal→traffic_signal.
 
-The requests table includes `intake_category` and `intake_priority`, along with request descriptions, status, and closure information. It does **not** include `incident_type`, `urgency`, or `safety_hazard`, nor was a separate table with those fields present in the discovered database structure. Thus:
+Agreement was uneven but often substantial for those categories: Road Maintenance matched `road` in 510/632 records (80.7%); Sanitation matched `sanitation` in 232/286 (81.1%); and Drainage matched `drainage` in 117/177 (66.1%). Streetlight→electrical matched 151/175 (86.3%). In contrast, the LLM assigned a range of types to intake `Other` and `General Inquiry`; these broad intake labels do not support a direct one-to-one agreement measure.
 
-- Intake category and priority distributions can be reported (above), but there is no available LLM label distribution to compare with them.
-- Category/incident-type agreement, priority/urgency agreement, hazard recall, and disagreement examples cannot be computed from these data.
-- Do not interpret `intake_priority` as equivalent to LLM urgency or infer a binary safety-hazard label from free-text descriptions without a documented labeling method and validation.
+Original intake priority also did not map perfectly to LLM urgency. Of 422 requests marked intake `High`, 277 (65.6%) were labeled `urgent`; however, 284 requests marked intake `Routine` were also labeled urgent (284/1,443, 19.7%). These differences warrant review, but neither the intake label nor an LLM label is a verified clinical-style ground truth for hazard severity. For the LLM safety-hazard field, 944 labels were `yes`, 241 `no`, and 815 `unknown`.
 
-## Data quality and interpretation caveats
+## Caveats
+- **Uncertain labels:** The large `unknown` share—especially 815 unknown safety-hazard labels—limits any inference about the true prevalence or location of hazards. LLM classifications are derived judgments and may be mistaken; `unknown` is not equivalent to `no`.
+- **Missing data:** No request rows lacked a district assignment or a nonblank description in the checks performed, but this does not guarantee the descriptions contain enough detail for reliable triage. Unknown classification values remain a material data limitation.
+- **Population differences:** Districts range from 61,000 residents (Cedar Hills) to 95,000 (Southpoint). Population-normalized counts are more comparable than raw counts, but residents are only a denominator proxy; they do not account for road length, asset inventory, daytime population, reporting access, or service-request propensity.
+- **Incomplete or non-unique requests:** Six requests remained open and had no `closed_at` timestamp; 184 were closed as duplicates. There are 1,986 distinct `incident_id` values among 2,000 requests, so request counts should not automatically be treated as unique physical incidents. The records do not establish whether open or duplicate requests represent unresolved, repeated, or fully addressed hazards.
+- **Descriptive analysis only:** The monthly and district concentrations are counts/rates in this dataset, not statistical tests or verified causal effects. In particular, monthly hazard counts are not adjusted for total requests, exposure, or reporting behavior.
 
-- The requests table has 2,000 rows and covers the full calendar year 2025. The queried completeness checks found no null district, creation timestamp, intake category, intake priority, or missing/blank description values. However, complete fields do not guarantee complete incident reporting or accurate descriptions.
-- Six requests are still Open and have no `closed_at`; 135 have Unassigned intake priority. The closure reason is marked Duplicate for 184 requests. These classifications may affect interpretation of workload and outcomes; they should not be silently treated as resolved, distinct hazards, or verified duplicates.
-- There are 1,986 distinct `incident_id` values among the 2,000 request rows, so request count is not identical to distinct incident count. The 14-row difference indicates repeated incident IDs in the data, but does not establish whether reports were valid duplicates or related follow-ups.
-- District populations differ (61,000–95,000 in the supplied district table), so raw counts alone are not directly comparable. Per-100,000 rates address population size only; populations are supplied district-level denominators, and no uncertainty estimates or exposure adjustment are available.
-- Text descriptions, intake labels, and closure reasons can be incomplete, ambiguous, or misclassified. This dataset cannot establish the severity of an actual hazard, the condition of infrastructure, or whether a reported issue was physically verified.
-
-## Recommended next investigation
-
-Conduct a targeted, human-reviewed validation of requests in Eastbank and North Harbor, sampling across intake category and priority, and link them to geocoded asset inspections and work orders. In parallel, obtain the missing documented LLM output fields (and model/version/labeling guidance) so analysts can compare them with intake records and adjudicated outcomes. **Observed correlations or concentrations do not prove causation**; in particular, the district and monthly patterns do not establish what caused reporting volumes or underlying infrastructure conditions.
-
-## Reproducibility notes
-
-All reported counts and rates were calculated with read-only DuckDB `SELECT` queries on the discovered `requests` and `districts` tables. Monthly totals use `date_trunc('month', created_at)`; category and priority totals use grouped request counts; district rates use `100,000 × request count / district population`. Chart queries use these same groupings and return only `x` and numeric `y` values.
+## Recommendation
+Conduct a targeted, field-verified review of road-related requests in Eastbank and Old Port: sample the underlying descriptions, reconcile duplicate and open records to unique locations/assets, and inspect those locations against road-condition and maintenance records. This would test whether the high observed per-capita counts correspond to verified infrastructure problems and help prioritize follow-up. The observed correlations and concentrations do **not** prove that district characteristics or any other factor caused the incidents.
